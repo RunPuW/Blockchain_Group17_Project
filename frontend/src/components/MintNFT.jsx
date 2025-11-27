@@ -3,12 +3,7 @@ import { useNFT } from '../hooks/useContracts';
 import { uploadNFTToIPFS, checkBackendHealth } from '../utils/ipfsUpload';
 import '../styles/nft-styles.css';
 
-/**
- * 铸造 NFT 组件
- * 修复版本：解决"合约未初始化"问题
- */
 export function MintNFT({ provider, signer, account, onMintSuccess }) {
-  // 使用 useNFT hook
   const nftHook = useNFT(provider, signer, account);
   const { mint, isLoading: mintLoading } = nftHook || {};
   
@@ -27,18 +22,15 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
   const [backendStatus, setBackendStatus] = useState(false);
   const [isContractReady, setIsContractReady] = useState(false);
 
-  // 检查后端服务状态
   useEffect(() => {
     checkBackend();
   }, []);
 
-  
   useEffect(() => {
-    // 只有当 signer、account 和 mint 函数都存在时，合约才算就绪
     const ready = !!(provider && signer && account && mint && typeof mint === 'function');
     setIsContractReady(ready);
     
-    console.log('🔍 MintNFT 状态检查:', {
+    console.log('MintNFT 状态检查:', {
       hasProvider: !!provider,
       hasSigner: !!signer,
       account,
@@ -46,9 +38,8 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
       isContractReady: ready
     });
     
-    // 如果已连接钱包但合约未就绪，显示提示
     if (account && !ready) {
-      console.warn('⚠️ 钱包已连接但合约未初始化，请检查 signer 是否正确传递');
+      console.warn('钱包已连接但合约未初始化，请检查 signer 是否正确传递');
     }
   }, [provider, signer, account, mint]);
 
@@ -56,7 +47,7 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
     const isHealthy = await checkBackendHealth();
     setBackendStatus(isHealthy);
     if (!isHealthy) {
-      showMessage('⚠️ 后端服务未启动，请先启动后端服务', 'error');
+      showMessage('后端服务未启动，请先启动后端服务', 'error');
     }
   };
 
@@ -65,7 +56,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
     setTimeout(() => setMessage({ text: '', type: '' }), 5000);
   };
 
-  // 处理图片选择
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -98,26 +88,22 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
     setAttributes(attributes.filter((_, i) => i !== index));
   };
 
-  // 处理铸造
   const handleMint = async (e) => {
     e.preventDefault();
 
-    // 钱包连接状态
     if (!account) {
-      showMessage('❌ 请先连接钱包', 'error');
+      showMessage('请先连接钱包', 'error');
       return;
     }
 
-    // Signer 必须存在
     if (!signer) {
-      showMessage('❌ 钱包未正确连接，请重新连接', 'error');
-      console.error('Signer is null! 这是导致"合约未初始化"的主要原因');
+      showMessage('钱包未正确连接，请重新连接', 'error');
+      console.error('Signer is null! 这是导致合约未初始化的主要原因');
       return;
     }
 
-    // 合约是否就绪
     if (!isContractReady || !mint || typeof mint !== 'function') {
-      showMessage('❌ 合约加载中，请稍后重试', 'error');
+      showMessage('合约加载中，请稍后重试', 'error');
       console.error('合约未就绪:', { isContractReady, hasMint: !!mint });
       return;
     }
@@ -139,28 +125,25 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
 
     try {
       setIsUploading(true);
-      showMessage('📤 正在上传到 IPFS...', 'success');
+      showMessage('正在上传到 IPFS...', 'success');
 
-      // 1. 上传到 IPFS（图片 + 元数据）
       const uploadResult = await uploadNFTToIPFS(formData.imageFile, {
         name: formData.name,
         description: formData.description,
         attributes: attributes.length > 0 ? attributes : undefined
       });
 
-      console.log('✅ IPFS 上传成功:', uploadResult);
-      showMessage('✅ IPFS 上传成功，开始铸造...', 'success');
+      console.log('IPFS 上传成功:', uploadResult);
+      showMessage('IPFS 上传成功，开始铸造...', 'success');
 
       setIsUploading(false);
 
-      //调用 mint 函数
-      console.log('🎨 开始铸造 NFT, URI:', uploadResult.metadataUrl);
+      console.log('开始铸造 NFT, URI:', uploadResult.metadataUrl);
       await mint(uploadResult.metadataUrl);
       
-      console.log('🎉 NFT 铸造成功！');
-      showMessage('🎉 NFT 铸造成功！', 'success');
+      console.log('NFT 铸造成功');
+      showMessage('NFT 铸造成功', 'success');
 
-      // 重置表单
       setFormData({
         name: '',
         description: '',
@@ -169,13 +152,12 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
       });
       setAttributes([]);
 
-      // 通知父组件
       if (onMintSuccess) {
         onMintSuccess();
       }
 
     } catch (error) {
-      console.error('❌ 铸造失败:', error);
+      console.error('铸造失败:', error);
       
       let errorMessage = '铸造失败';
       if (error.message) {
@@ -192,7 +174,7 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
         }
       }
       
-      showMessage(`❌ ${errorMessage}`, 'error');
+      showMessage(errorMessage, 'error');
     } finally {
       setIsUploading(false);
     }
@@ -200,29 +182,27 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
 
   const isProcessing = isUploading || mintLoading;
 
-  // ⭐ 如果钱包未连接，显示提示
   if (!account) {
     return (
       <div className="mint-nft-container">
         <div className="mint-nft-card">
-          <h2 className="mint-nft-title">🎨 铸造 NFT</h2>
+          <h2 className="mint-nft-title">铸造 NFT</h2>
           <div className="wallet-required-message">
-            <p>⚠️ 请先连接钱包才能铸造 NFT</p>
+            <p>请先连接钱包才能铸造 NFT</p>
           </div>
         </div>
       </div>
     );
   }
 
-  // ⭐ 如果合约未就绪，显示加载状态
   if (!isContractReady) {
     return (
       <div className="mint-nft-container">
         <div className="mint-nft-card">
-          <h2 className="mint-nft-title">🎨 铸造 NFT</h2>
+          <h2 className="mint-nft-title">铸造 NFT</h2>
           <div className="contract-loading-message">
             <div className="loading-spinner"></div>
-            <p>🔄 合约加载中，请稍候...</p>
+            <p>合约加载中，请稍候...</p>
             <p style={{ fontSize: '0.9em', color: '#666', marginTop: '10px' }}>
               如果长时间未加载，请尝试刷新页面或重新连接钱包
             </p>
@@ -235,23 +215,19 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
   return (
     <div className="mint-nft-container">
       <div className="mint-nft-card">
-        <h2 className="mint-nft-title">🎨 铸造 NFT</h2>
+        <h2 className="mint-nft-title">铸造 NFT</h2>
         
-        {/* 状态指示器 */}
         <div className="status-indicators">
-          {/* 钱包状态 */}
           <div className={`status-badge ${account ? 'online' : 'offline'}`}>
             <span className="status-dot"></span>
             钱包: {account ? '已连接' : '未连接'}
           </div>
           
-          {/* 合约状态 */}
           <div className={`status-badge ${isContractReady ? 'online' : 'offline'}`}>
             <span className="status-dot"></span>
             合约: {isContractReady ? '已就绪' : '加载中'}
           </div>
           
-          {/* 后端状态 */}
           <div className={`status-badge ${backendStatus ? 'online' : 'offline'}`}>
             <span className="status-dot"></span>
             后端: {backendStatus ? '在线' : '离线'}
@@ -264,7 +240,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
         </div>
 
         <form onSubmit={handleMint} className="mint-form">
-          {/* 图片上传 */}
           <div className="form-section">
             <label className="form-label">NFT 图片 *</label>
             <div className="image-upload-area">
@@ -284,7 +259,7 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
                       imagePreview: null
                     })}
                   >
-                    ✕
+                    ×
                   </button>
                 </div>
               ) : (
@@ -297,7 +272,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
                     disabled={isProcessing}
                   />
                   <div className="upload-placeholder">
-                    <span className="upload-icon">📷</span>
                     <span>点击上传图片</span>
                     <span className="upload-hint">支持 JPG, PNG, GIF (最大 10MB)</span>
                   </div>
@@ -306,7 +280,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
             </div>
           </div>
 
-          {/* NFT 名称 */}
           <div className="form-section">
             <label className="form-label">NFT 名称 *</label>
             <input
@@ -320,7 +293,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
             />
           </div>
 
-          {/* 描述 */}
           <div className="form-section">
             <label className="form-label">描述</label>
             <textarea
@@ -334,7 +306,6 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
             />
           </div>
 
-          {/* 属性 */}
           <div className="form-section">
             <label className="form-label">属性（可选）</label>
             
@@ -349,7 +320,7 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
                       className="remove-attribute-btn"
                       onClick={() => handleRemoveAttribute(index)}
                     >
-                      ✕
+                      ×
                     </button>
                   </div>
                 ))}
@@ -379,12 +350,11 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
                 onClick={handleAddAttribute}
                 disabled={!newAttribute.trait_type || !newAttribute.value || isProcessing}
               >
-                + 添加
+                添加
               </button>
             </div>
           </div>
 
-          {/* 提交按钮 */}
           <button
             type="submit"
             className="mint-button"
@@ -396,10 +366,10 @@ export function MintNFT({ provider, signer, account, onMintSuccess }) {
               !isContractReady
             }
           >
-            {isUploading && '📤 上传中...'}
-            {mintLoading && '⚡ 铸造中...'}
-            {!isContractReady && '🔄 合约加载中...'}
-            {isContractReady && !isProcessing && '🎨 铸造 NFT'}
+            {isUploading && '上传中...'}
+            {mintLoading && '铸造中...'}
+            {!isContractReady && '合约加载中...'}
+            {isContractReady && !isProcessing && '铸造 NFT'}
           </button>
 
           {isProcessing && (

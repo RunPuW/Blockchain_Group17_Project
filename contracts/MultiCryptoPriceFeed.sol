@@ -21,19 +21,14 @@ interface AggregatorV3Interface {
     );
 }
 
-/**
- * @title MultiCryptoPriceFeed - Sepolia 测试网版本
- * @dev 获取多种加密货币的实时价格
- * @notice 支持的币种：BTC, ETH, LINK, DAI, USDC（共5种）
- */
 contract MultiCryptoPriceFeed {
     
     enum CryptoCurrency { 
-        BTC,    // 0 - Bitcoin
-        ETH,    // 1 - Ethereum
-        LINK,   // 2 - Chainlink
-        DAI,    // 3 - DAI Stablecoin (替换原来的 BNB)
-        USDC    // 4 - USD Coin (保留，移除了 USDT)
+        BTC,    
+        ETH,    
+        LINK,  
+        DAI,    
+        USDC    
     }
     
     mapping(CryptoCurrency => AggregatorV3Interface) public priceFeeds;
@@ -51,19 +46,14 @@ contract MultiCryptoPriceFeed {
         _;
     }
     
-    /**
-     * @dev 构造函数：初始化 Sepolia 测试网的价格源
-     */
+    
     constructor() {
         owner = msg.sender;
         _initializeSepoliaFeeds();
         _initializeSymbols();
     }
     
-    /**
-     * @dev 初始化 Sepolia 测试网的价格源地址
-     * 修改：BNB 替换为 DAI，移除 USDT
-     */
+    
     function _initializeSepoliaFeeds() private {
         // BTC/USD - Sepolia
         priceFeeds[CryptoCurrency.BTC] = AggregatorV3Interface(
@@ -92,10 +82,6 @@ contract MultiCryptoPriceFeed {
 
     }
     
-    /**
-     * @dev 初始化代币符号
-     * 修改：BNB → DAI，移除 USDT
-     */
     function _initializeSymbols() private {
         currencySymbols[CryptoCurrency.BTC] = "BTC";
         currencySymbols[CryptoCurrency.ETH] = "ETH";
@@ -185,12 +171,10 @@ contract MultiCryptoPriceFeed {
             uint8[] memory decimalsArray
         ) 
     {
-        //5个币种
         symbols = new string[](INITIALIZED_COUNT);
         prices = new int[](INITIALIZED_COUNT);
         decimalsArray = new uint8[](INITIALIZED_COUNT);
         
-        // 遍历所有已初始化的币种
         for (uint8 i = 0; i < INITIALIZED_COUNT; i++) {
             CryptoCurrency currency = CryptoCurrency(i);
             

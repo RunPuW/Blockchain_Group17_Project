@@ -1,14 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useNFT } from '../hooks/useContracts';  // ⭐ 使用你的 useNFT hook
+import { useNFT } from '../hooks/useContracts';
 import { fetchMetadataFromIPFS } from '../utils/ipfsUpload';
 import '../styles/nft-styles.css';
 
-/**
- * 显示用户拥有的 NFT 组件
- * ⭐ 基于你原有的架构：使用 useNFT hook
- */
 export function MyNFTs({ provider, signer, account, refreshTrigger }) {
-  // ⭐ 使用 useNFT hook 获取 myNFTs 和 refresh 函数
   const { myNFTs: nftList, refresh, isLoading: hookLoading } = useNFT(provider, signer, account);
   
   const [nftsWithMetadata, setNftsWithMetadata] = useState([]);
@@ -32,12 +27,10 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
       setIsLoading(true);
       setError(null);
 
-      console.log('加载 NFT 元数据...', nftList);
+      console.log('加载 NFT 元数据', nftList);
 
-      // 获取每个 NFT 的元数据
       const nftDataPromises = nftList.map(async (nft) => {
         try {
-          // 获取元数据
           const metadata = await fetchMetadataFromIPFS(nft.tokenURI);
 
           return {
@@ -58,7 +51,7 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
 
       const nftData = await Promise.all(nftDataPromises);
       
-      console.log('NFT 数据:', nftData);
+      console.log('NFT 数据加载完成', nftData);
       setNftsWithMetadata(nftData);
 
     } catch (error) {
@@ -70,10 +63,9 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
   };
 
   const handleRefresh = () => {
-    refresh();  // 调用 useNFT 的 refresh 函数
+    refresh();
   };
 
-  // 渲染加载状态
   if (isLoading || hookLoading) {
     return (
       <div className="nft-loading">
@@ -83,7 +75,6 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
     );
   }
 
-  // 渲染错误状态
   if (error) {
     return (
       <div className="nft-error">
@@ -95,24 +86,22 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
     );
   }
 
-  // 渲染空状态
   if (nftsWithMetadata.length === 0) {
     return (
       <div className="nft-empty">
-        <div className="empty-icon">🎨</div>
+        <div className="empty-icon">还没有 NFT</div>
         <h3>还没有 NFT</h3>
-        <p>去铸造你的第一个 NFT 吧！</p>
+        <p>去铸造你的第一个 NFT 吧</p>
       </div>
     );
   }
 
-  // 渲染 NFT 列表
   return (
     <div className="my-nfts-container">
       <div className="nfts-header">
-        <h2>📋 我的 NFT ({nftsWithMetadata.length})</h2>
+        <h2>我的 NFT ({nftsWithMetadata.length})</h2>
         <button onClick={handleRefresh} className="refresh-button">
-          🔄 刷新
+          刷新
         </button>
       </div>
 
@@ -125,9 +114,6 @@ export function MyNFTs({ provider, signer, account, refreshTrigger }) {
   );
 }
 
-/**
- * NFT 卡片组件
- */
 function NFTCard({ nft }) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -136,7 +122,7 @@ function NFTCard({ nft }) {
     return (
       <div className="nft-card error">
         <div className="nft-image-placeholder error">
-          <span>❌</span>
+          <span>加载失败</span>
         </div>
         <div className="nft-info">
           <h4>NFT #{nft.tokenId}</h4>
@@ -150,7 +136,6 @@ function NFTCard({ nft }) {
 
   return (
     <div className="nft-card">
-      {/* NFT 图片 */}
       <div className="nft-image-container">
         {!imageLoaded && !imageError && (
           <div className="nft-image-placeholder">
@@ -159,8 +144,7 @@ function NFTCard({ nft }) {
         )}
         {imageError && (
           <div className="nft-image-placeholder error">
-            <span>🖼️</span>
-            <p>图片加载失败</p>
+            <span>图片加载失败</span>
           </div>
         )}
         <img
@@ -172,7 +156,6 @@ function NFTCard({ nft }) {
         />
       </div>
 
-      {/* NFT 信息 */}
       <div className="nft-info">
         <h4 className="nft-name">
           {metadata?.name || `NFT #${nft.tokenId}`}
@@ -182,13 +165,11 @@ function NFTCard({ nft }) {
           <p className="nft-description">{metadata.description}</p>
         )}
 
-        {/* Token ID */}
         <div className="nft-detail">
           <span className="detail-label">Token ID:</span>
           <span className="detail-value">#{nft.tokenId}</span>
         </div>
 
-        {/* 属性 */}
         {metadata?.attributes && metadata.attributes.length > 0 && (
           <div className="nft-attributes">
             <div className="attributes-label">属性:</div>
@@ -203,14 +184,13 @@ function NFTCard({ nft }) {
           </div>
         )}
 
-        {/* 操作按钮 */}
         <div className="nft-actions">
           <button
             className="action-button view"
             onClick={() => window.open(metadata?.image, '_blank')}
             title="查看原图"
           >
-            🔍 查看
+            查看
           </button>
           
           <button
@@ -218,11 +198,11 @@ function NFTCard({ nft }) {
             onClick={() => {
               const url = `${window.location.origin}/nft/${nft.tokenId}`;
               navigator.clipboard.writeText(url);
-              alert('链接已复制到剪贴板！');
+              alert('链接已复制到剪贴板');
             }}
             title="分享 NFT"
           >
-            🔗 分享
+            分享
           </button>
         </div>
       </div>

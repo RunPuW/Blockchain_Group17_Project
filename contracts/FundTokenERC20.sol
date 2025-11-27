@@ -22,9 +22,7 @@ contract FundTokenERC20 is ERC20{
     function claim(uint256 amountToClaim) public {//兑换
         require(balanceOf(msg.sender) >= amountToClaim,"You donnot have enought ERC20 tokens.");
         require(fundMe.getFundSuccess(),"The FundMe is not completed yet");
-        /*too add nft*/
-
-        //burn 掉tokens
+        
         _burn(msg.sender,amountToClaim);
     }
 }

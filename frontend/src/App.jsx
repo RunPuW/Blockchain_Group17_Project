@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import useWallet from './hooks/useWallet'
 import { useFundMe, useFundToken, useNFT, useMarketplace } from './hooks/useContracts'
-// 导入新的 NFT 组件
 import { MintNFT } from './components/MintNFT'
 import { MyNFTs } from './components/MyNFTs'
 import { MarketNFTs } from './components/MarketNFTs'
@@ -10,7 +9,6 @@ import './styles/nft-styles.css'
 import './App-dark-theme.css'
 
 import logo from './NFT Marketplace.png'
-
 import titleImg from './title.png'
 import img1 from './1.png'
 import img2 from './2.png'
@@ -18,10 +16,8 @@ import img3 from './3.png'
 import img4 from './4.png'
 import img5 from './5.png'
 import img6 from './6.png'
-
 import coverBg from './Cover.jpg'
 
-//定义支持的加密货币列表
 const SUPPORTED_CRYPTOS = [
   { symbol: 'BTC', name: 'Bitcoin' },
   { symbol: 'ETH', name: 'Ethereum' }, 
@@ -33,38 +29,31 @@ const SUPPORTED_CRYPTOS = [
 function App() {
   const { account, provider, signer, connect, disconnect, isConnecting, error } = useWallet()
   
-  // 合约 Hooks
   const fundMe = useFundMe(provider, signer, account)
   const fundToken = useFundToken(provider, signer, account)
   const nft = useNFT(provider, signer, account)
   const marketplace = useMarketplace(provider, signer, account)
   
-  // UI 状态
   const [activeSection, setActiveSection] = useState(null)
   const [message, setMessage] = useState({ text: '', type: '' })
   const [currentView, setCurrentView] = useState('market')
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   
-  // 表单数据（众筹和代币铸造用）
   const [fundAmount, setFundAmount] = useState('')
   const [mintAmount, setMintAmount] = useState('')
   const [listTokenId, setListTokenId] = useState('')
   const [listPrice, setListPrice] = useState('')
 
-  //加密货币价格状态
   const [cryptoPrices, setCryptoPrices] = useState({})
   const [priceLoading, setPriceLoading] = useState(false)
   const [lastPriceUpdate, setLastPriceUpdate] = useState(null)
   const [networkError, setNetworkError] = useState(null)
 
-  // 显示消息
   const showMessage = (text, type = 'success') => {
     setMessage({ text, type })
     setTimeout(() => setMessage({ text: '', type: '' }), 5000)
   }
 
-  // ==================== 众筹功能 ====================
-  
   const handleFund = async (e) => {
     e.preventDefault()
     if (!fundAmount) {
@@ -74,7 +63,7 @@ function App() {
     
     try {
       await fundMe.fund(fundAmount)
-      showMessage(`成功资助 ${fundAmount} ETH！`, 'success')
+      showMessage(`成功资助 ${fundAmount} ETH`, 'success')
       setFundAmount('')
     } catch (err) {
       showMessage(err.message || '资助失败', 'error')
@@ -84,14 +73,12 @@ function App() {
   const handleWithdraw = async () => {
     try {
       await fundMe.withdraw()
-      showMessage('提取成功！', 'success')
+      showMessage('提取成功', 'success')
     } catch (err) {
       showMessage(err.message || '提取失败', 'error')
     }
   }
 
-  // ==================== 代币铸造功能 ====================
-  
   const handleMintToken = async (e) => {
     e.preventDefault()
     if (!mintAmount) {
@@ -101,31 +88,26 @@ function App() {
     
     try {
       await fundToken.mint(mintAmount)
-      showMessage(`成功铸造 ${mintAmount} FT！`, 'success')
+      showMessage(`成功铸造 ${mintAmount} FT`, 'success')
       setMintAmount('')
     } catch (err) {
       showMessage(err.message || '铸造失败', 'error')
     }
   }
 
-  // ==================== NFT 功能（使用新组件） ====================
-  
-  // NFT 铸造成功回调
   const handleMintSuccess = (receipt) => {
-    console.log('NFT 铸造成功！', receipt)
-    showMessage('🎉 NFT 铸造成功！', 'success')
+    console.log('NFT 铸造成功', receipt)
+    showMessage('NFT 铸造成功', 'success')
     setRefreshTrigger(prev => prev + 1)
     setActiveSection('mynft')
   }
 
-  // NFT 购买成功回调
   const handlePurchaseSuccess = (receipt, listing) => {
-    console.log('NFT 购买成功！', receipt)
-    showMessage('🎉 NFT 购买成功！', 'success')
+    console.log('NFT 购买成功', receipt)
+    showMessage('NFT 购买成功', 'success')
     setRefreshTrigger(prev => prev + 1)
   }
 
-  // ==================== 手动格式化 bigint ====================
   const formatUnits = (value, decimals) => {
     let valueStr = value.toString()
     const isNegative = valueStr.startsWith('-')
@@ -159,7 +141,7 @@ function App() {
       
       const network = await provider.getNetwork()
       const currentChainId = Number(network.chainId)
-      console.log('📍 当前网络:', network.name, 'chainId:', currentChainId)
+      console.log('当前网络:', network.name, 'chainId:', currentChainId)
 
       if (currentChainId !== 11155111) {
         throw new Error(`请切换到 Sepolia 测试网\n当前网络: ${network.name} (Chain ID: ${currentChainId})`)
@@ -181,26 +163,26 @@ function App() {
       try {
         const contractChainId = await priceContract.getChainId()
         const chainIdNum = Number(contractChainId)
-        console.log('✅ 合约 Chain ID:', chainIdNum)
+        console.log('合约 Chain ID:', chainIdNum)
 
         if (chainIdNum !== 11155111) {
           throw new Error('合约部署在错误的网络上')
         }
       } catch (err) {
-        console.error('❌ 无法访问合约:', err.message)
+        console.error('无法访问合约:', err.message)
         throw new Error('合约地址无效或网络不匹配\n请确认合约已部署到 Sepolia 测试网')
       }
       
       try {
         const workingFeeds = await priceContract.testAllPriceFeeds()
-        console.log('📊 价格源状态:', workingFeeds)
+        console.log('价格源状态:', workingFeeds)
         
         const allWorking = workingFeeds.every(status => status)
         if (!allWorking) {
-          console.warn('⚠️ 部分价格源不可用:', workingFeeds)
+          console.warn('部分价格源不可用:', workingFeeds)
         }
       } catch (err) {
-        console.error('❌ 价格源测试失败:', err)
+        console.error('价格源测试失败:', err)
       }
       
       try {
@@ -211,17 +193,17 @@ function App() {
         const matches = expectedSymbols.every(symbol => supportedCurrencies.includes(symbol))
         
         if (!matches) {
-          console.warn('⚠️ 合约币种与前端配置不匹配')
+          console.warn('合约币种与前端配置不匹配')
           console.warn('前端期望:', expectedSymbols)
           console.warn('合约返回:', supportedCurrencies)
         }
       } catch (err) {
-        console.error('❌ 获取支持币种失败:', err)
+        console.error('获取支持币种失败:', err)
       }
       
       console.log('正在调用 getAllPrices()...')
       const result = await priceContract.getAllPrices()
-      console.log('📊 原始返回数据:', result)
+      console.log('原始返回数据:', result)
       
       const [symbols, prices, decimals] = result
       console.log('解析后数据:', { 
@@ -237,7 +219,7 @@ function App() {
           const rawPrice = prices[index]
           const rawDecimals = decimals[index]
           
-          console.log(`\n处理 ${symbol}:`)
+          console.log(`处理 ${symbol}:`)
           console.log('- 原始价格:', rawPrice, '类型:', typeof rawPrice)
           console.log('- Decimals:', rawDecimals, '类型:', typeof rawDecimals)
           
@@ -253,11 +235,11 @@ function App() {
           }
           
           if (!priceValue || priceValue <= 0 || isNaN(priceValue)) {
-            console.warn(`⚠️ ${symbol} 价格无效:`, priceValue)
+            console.warn(`${symbol} 价格无效:`, priceValue)
             return
           }
           
-          console.log(`💰 ${symbol}: $${priceValue.toFixed(2)} (decimals: ${decimalsValue})`)
+          console.log(`${symbol}: $${priceValue.toFixed(2)} (decimals: ${decimalsValue})`)
           
           formattedPrices[symbol] = {
             price: priceValue,
@@ -265,7 +247,7 @@ function App() {
             change: 0
           }
         } catch (err) {
-          console.error(`❌ 处理 ${symbol} 价格时出错:`, err)
+          console.error(`处理 ${symbol} 价格时出错:`, err)
           console.error('错误堆栈:', err.stack)
         }
       })
@@ -276,24 +258,24 @@ function App() {
       
       setCryptoPrices(formattedPrices)
       setLastPriceUpdate(new Date())
-      console.log(' 价格更新成功！共', Object.keys(formattedPrices).length, '个币种')
-      showMessage(` 价格更新成功！(${Object.keys(formattedPrices).length}个币种)`, 'success')
+      console.log('价格更新成功，共', Object.keys(formattedPrices).length, '个币种')
+      showMessage(`价格更新成功 (${Object.keys(formattedPrices).length}个币种)`, 'success')
       
     } catch (error) {
-      console.error('💥 获取加密货币价格失败:', error)
+      console.error('获取加密货币价格失败:', error)
       console.error('错误详情:', error.message)
       console.error('错误堆栈:', error.stack)
       
       setNetworkError(error.message)
       
       if (error.message.includes('Sepolia')) {
-        showMessage('⚠️ 请切换到 Sepolia 测试网', 'error')
+        showMessage('请切换到 Sepolia 测试网', 'error')
       } else if (error.message.includes('合约')) {
-        showMessage('⚠️ 合约地址无效或未部署', 'error')
+        showMessage('合约地址无效或未部署', 'error')
       } else if (error.message.includes('MetaMask') || error.message.includes('Provider')) {
-        showMessage('⚠️ 请先连接 MetaMask 钱包', 'error')
+        showMessage('请先连接 MetaMask 钱包', 'error')
       } else {
-        showMessage(`⚠️ ${error.message}`, 'error')
+        showMessage(`${error.message}`, 'error')
       }
       
       const mockPrices = {
@@ -318,8 +300,6 @@ function App() {
     }
   }, [provider, account])
 
-  // ==================== 挂单功能 ====================
-  
   const handleListNFT = async (e) => {
     e.preventDefault()
     if (!listTokenId || !listPrice) {
@@ -334,7 +314,7 @@ function App() {
       showMessage('正在挂单...', 'success')
       await marketplace.listNFT(listTokenId, listPrice)
       
-      showMessage(`Token #${listTokenId} 挂单成功！`, 'success')
+      showMessage(`Token #${listTokenId} 挂单成功`, 'success')
       setListTokenId('')
       setListPrice('')
     } catch (err) {
@@ -342,8 +322,6 @@ function App() {
     }
   }
 
-  // ==================== 渲染功能区域内容 ====================
-  
   const renderSectionContent = () => {
     if (!activeSection) return null
 
@@ -351,7 +329,7 @@ function App() {
       case 'fund':
         return (
           <div className="section-content">
-            <h3>💰 众筹</h3>
+            <h3>众筹</h3>
             <div className="info-box">
               <p>合约余额: <strong>{fundMe.balance} ETH</strong></p>
               <p>我的贡献: <strong>{fundMe.myContribution} ETH</strong></p>
@@ -403,7 +381,7 @@ function App() {
                       );
                       
                       await tx.wait();
-                      showMessage('ERC20 地址设置成功！', 'success');
+                      showMessage('ERC20 地址设置成功', 'success');
                     } catch (err) {
                       console.error(err);
                       showMessage(err.message || '设置失败', 'error');
@@ -416,7 +394,7 @@ function App() {
                     marginTop: '1rem'
                   }}
                 >
-                  🔧 设置 ERC20 地址（首次）
+                  设置 ERC20 地址（首次）
                 </button>
               </>
             )}
@@ -426,7 +404,7 @@ function App() {
                 onClick={async () => {
                   try {
                     await fundMe.refund();
-                    showMessage('退款成功！', 'success');
+                    showMessage('退款成功', 'success');
                   } catch (err) {
                     showMessage(err.message || '退款失败', 'error');
                   }
@@ -447,7 +425,7 @@ function App() {
       case 'mint':
         return (
           <div className="section-content">
-            <h3>🪙 铸造代币</h3>
+            <h3>铸造代币</h3>
             <div className="info-box">
               <p>我的 FT 余额: <strong>{fundToken.balance} FT</strong></p>
               <p>可铸造金额: <strong>{fundToken.availableToMint} ETH</strong></p>
@@ -505,7 +483,7 @@ function App() {
       case 'list':
         return (
           <div className="section-content">
-            <h3>💼 挂单出售</h3>
+            <h3>挂单出售</h3>
             
             <form onSubmit={handleListNFT} className="form">
               <div className="form-group">
@@ -552,7 +530,6 @@ function App() {
       backgroundRepeat: 'no-repeat',
       minHeight: '100vh'
     }}>
-      {/* 导航栏 */}
       <header className="App-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
           <img 
@@ -599,10 +576,9 @@ function App() {
       </header>
 
       <main className="App-main">
-        {/* 钱包连接区域 */}
         {!account && (
           <div className="wallet-section">
-            <h2>💼 连接钱包开始</h2>
+            <h2>连接钱包开始</h2>
             <p>请先连接你的 MetaMask 钱包</p>
             
             <button 
@@ -615,17 +591,15 @@ function App() {
 
             {error && (
               <div className="error-message">
-                ❌ {error}
+                {error}
               </div>
             )}
           </div>
         )}
 
-        {/* 功能区域 - 修改为 3列2行布局 */}
         {account && (
           <>
             <div className="features-section">
-              {/* Core Function 标题居中 */}
               <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
                 <img src={titleImg} alt="核心功能" style={{ height: '60px', width: 'auto', objectFit: 'contain' }} />
               </div>
@@ -637,30 +611,28 @@ function App() {
                 maxWidth: '1200px',
                 margin: '0 auto'
               }}>
-                {/* 第一行 */}
                 <div className="feature-card"> 
-                {/* 图片居中 + 统一大小 */} 
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem', marginBottom: '1rem' }}>
                     <img 
-                    src={img1} 
-                    alt="众筹" 
-                    style={{ height: '40px', width: 'auto', objectFit: 'contain', marginLeft: '0', marginRight: '0' }} 
+                      src={img1} 
+                      alt="众筹" 
+                      style={{ height: '40px', width: 'auto', objectFit: 'contain' }} 
                     />
-                </div>
-                <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
+                  </div>
+                  <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     Join the crowdfunding project and earn token rewards
-                </p>
-                <button 
+                  </p>
+                  <button 
                     className="feature-btn"
                     onClick={() => setActiveSection(activeSection === 'fund' ? null : 'fund')}
-                >
+                  >
                     {activeSection === 'fund' ? 'Hide' : 'Go to Crowdfunding'}
-                </button>
+                  </button>
                 </div>
 
                 <div className="feature-card">
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-                    <img src={img2} alt="铸造代币" style={{ height: '50px', width: 'auto', objectFit: 'contain', marginLeft: '2rem'}} />
+                    <img src={img2} alt="铸造代币" style={{ height: '50px', width: 'auto', objectFit: 'contain' }} />
                   </div>
                   <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     Create FundToken from crowdfunding contributions.
@@ -673,31 +645,28 @@ function App() {
                   </button>
                 </div>
 
-               <div className="feature-card">
-                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem', marginBottom: '2rem' }}>
+                <div className="feature-card">
+                  <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem', marginBottom: '2rem' }}>
                     <img 
-                    src={img3} 
-                    alt="铸造 NFT" 
-                    style={{ height: '45px', width: 'auto', objectFit: 'contain', marginLeft: '3rem' }} 
+                      src={img3} 
+                      alt="铸造 NFT" 
+                      style={{ height: '45px', width: 'auto', objectFit: 'contain' }} 
                     />
-                </div>
-                <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
+                  </div>
+                  <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     Upload image and mint your NFT
-                </p>
-                <button 
+                  </p>
+                  <button 
                     className="feature-btn"
                     onClick={() => setActiveSection(activeSection === 'upload' ? null : 'upload')}
-                >
+                  >
                     {activeSection === 'upload' ? 'Hide' : 'Mint NFT'}
-                </button>
+                  </button>
                 </div>
 
-
-
-                {/* 第二行 */}
                 <div className="feature-card">
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-                    <img src={img4} alt="市场购买" style={{ height: '55px', width: 'auto', objectFit: 'contain', marginLeft: '1rem'}} />
+                    <img src={img4} alt="市场购买" style={{ height: '55px', width: 'auto', objectFit: 'contain' }} />
                   </div>
                   <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     Browse and Buy Available NFTs
@@ -712,7 +681,7 @@ function App() {
 
                 <div className="feature-card">
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-                    <img src={img5} alt="我的 NFT" style={{ height: '55px', width: 'auto', objectFit: 'contain', marginLeft: '2rem'}} />
+                    <img src={img5} alt="我的 NFT" style={{ height: '55px', width: 'auto', objectFit: 'contain' }} />
                   </div>
                   <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     View & Manage Your NFT Collection
@@ -727,7 +696,7 @@ function App() {
 
                 <div className="feature-card">
                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
-                    <img src={img6} alt="挂单" style={{ height: '55px', width: 'auto', objectFit: 'contain', marginLeft: '2rem'}} />
+                    <img src={img6} alt="挂单" style={{ height: '55px', width: 'auto', objectFit: 'contain' }} />
                   </div>
                   <p style={{ fontFamily: 'Orbitron, sans-serif', fontSize: '18px', color: '#0434baff' }}>
                     List your NFT to reach a global audience
@@ -742,7 +711,6 @@ function App() {
               </div>
             </div>
 
-            {/* 动态内容区域 */}
             {activeSection && (
               <div className="dynamic-section">
                 {renderSectionContent()}
@@ -751,7 +719,6 @@ function App() {
           </>
         )}
 
-        {/* 加密货币价格显示区域 */}
         <div className="info-section">
           <div style={{ 
             display: 'flex', 
@@ -761,7 +728,7 @@ function App() {
             flexWrap: 'wrap', 
             gap: '1rem' 
           }}>
-            <h2>📊 Live Cryptocurrency Prices</h2>
+            <h2>Live Cryptocurrency Prices</h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
               <button 
                 onClick={fetchCryptoPrices}
@@ -777,11 +744,11 @@ function App() {
                   opacity: (priceLoading || !account) ? 0.6 : 1
                 }}
               >
-                {priceLoading ? '🔄 updating...' : '🔄 refresh'}
+                {priceLoading ? 'updating...' : 'refresh'}
               </button>
               {lastPriceUpdate && (
                 <span style={{ fontSize: '0.85rem', color: '#666' }}>
-                  Last updated date: {lastPriceUpdate.toLocaleTimeString()}
+                  Last updated: {lastPriceUpdate.toLocaleTimeString()}
                 </span>
               )}
             </div>
@@ -798,7 +765,7 @@ function App() {
               fontSize: '0.9rem',
               whiteSpace: 'pre-line'
             }}>
-              ⚠️ {networkError}
+              {networkError}
             </div>
           )}
           
@@ -906,13 +873,12 @@ function App() {
             fontSize: '0.9rem'
           }}>
             <p>Price data is sourced from the Chainlink oracle</p>
-            <p>Prices update automatically every 30 seconds | 🌐 Sepolia Testnet</p>
-            <p>Supported Cryptocurrencies: {SUPPORTED_CRYPTOS.map(c => c.symbol).join(', ')} (There are {SUPPORTED_CRYPTOS.length} types in total)</p>
+            <p>Prices update automatically every 30 seconds | Sepolia Testnet</p>
+            <p>Supported Cryptocurrencies: {SUPPORTED_CRYPTOS.map(c => c.symbol).join(', ')} ({SUPPORTED_CRYPTOS.length} total)</p>
           </div>
         </div>
       </main>
 
-      {/* 消息提示 */}
       {message.text && (
         <div 
           style={{
@@ -935,8 +901,8 @@ function App() {
       )}
 
       <footer className="App-footer">
-        <p>🔗 Powered by Ethereum and IPFS</p>
-        <p>📖 IPFS storage is powered by Pinata</p>
+        <p>Powered by Ethereum and IPFS</p>
+        <p>IPFS storage is powered by Pinata</p>
       </footer>
     </div>
   )
